@@ -12,7 +12,9 @@ export default async function handler(req, res) {
   if (!url) {
     return res
       .status(500)
-      .send("Missing env VITE_SHEETS_URL (expected a Google Sheets CSV URL).");
+      .send(
+        "Missing env VITE_SHEETS_URL. Set it in Vercel Project → Settings → Environment Variables, then Redeploy."
+      );
   }
 
   try {
