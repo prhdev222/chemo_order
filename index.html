@@ -1,0 +1,524 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sarabun',Arial,sans-serif;font-size:13px;background:#f0f4f8;color:#1a1a1a;min-height:100vh}
+input,select,textarea{font-family:inherit;font-size:12px;padding:4px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;color:#1a1a1a;width:100%}
+input:focus,select:focus{outline:2px solid #1565c0;outline-offset:0;border-color:#1565c0}
+button{font-family:inherit;cursor:pointer;font-size:12px;border:1px solid #bbb;border-radius:6px;padding:5px 12px;background:#fff;color:#1a1a1a}
+button:hover{background:#eee}
+.bp{background:#1565c0!important;color:#fff!important;border-color:#1565c0!important;font-weight:500}
+.bp:hover{background:#0d47a1!important}
+.card{background:#fff;border:1px solid #d0d0d0;border-radius:8px;padding:12px;margin-bottom:10px}
+.lb{font-size:11px;color:#666;display:block;margin-bottom:3px;margin-top:6px}
+.lb:first-child{margin-top:0}
+.hdr{background:#1565c0;color:#fff;padding:9px 14px;display:flex;align-items:center;gap:10px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border:1px solid #ccc;border-radius:10px;padding:20px;width:100%;max-width:460px;box-shadow:0 4px 24px rgba(0,0,0,0.18)}
+.tag{display:inline-block;padding:2px 7px;border-radius:12px;font-size:10px;font-weight:500}
+.tag-ipd{background:#fce4ec;color:#c62828}
+.tag-opd{background:#e3f2fd;color:#1565c0}
+.tag-cat{background:#f5f5f5;color:#555}
+.tag-sh{background:#e8f5e9;color:#2e7d32}
+.tag-ov{background:#fff3e0;color:#e65100}
+.bsa-box{background:#e3f2fd;border-radius:6px;padding:6px 10px;text-align:center;margin:7px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:920px}
+.tbl th{background:#e8eef9;padding:6px 5px;text-align:left;font-size:11px;font-weight:500;color:#444;border-bottom:2px solid #9fa8da}
+.tbl td{padding:3px 4px;border-bottom:1px solid #e8e8e8;vertical-align:top}
+.tbl tr:nth-child(even){background:#fafcff}
+.pill{padding:3px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid #ccc;background:#fff;color:#555}
+.pill.active{background:#1565c0;color:#fff;border-color:#1565c0;font-weight:500}
+.pill.sm{font-size:11px;padding:2px 10px}
+.pill.sm.active{background:#37474f;border-color:#37474f}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.copy-btn{background:#2e7d32;color:#fff;border:none;font-size:13px;padding:9px 20px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.copy-btn:hover{background:#1b5e20}
+.print-btn{background:#1565c0;color:#fff;border:none;font-size:13px;padding:9px 20px;border-radius:6px;cursor:pointer}
+.print-btn:hover{background:#0d47a1}
+.toast{position:fixed;bottom:24px;right:24px;color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;z-index:9999;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.reg-card{background:#fff;border:1px solid #d0d0d0;border-radius:8px;padding:12px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.reg-card:hover{border-color:#1565c0;box-shadow:0 2px 8px rgba(21,101,192,.12)}
+.reg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.sec-lbl{font-size:10px;font-weight:500;color:#999;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.row-inp{width:100%;font-size:11px;padding:3px 5px;border:1px solid #ccc;border-radius:3px;background:#fff;color:#1a1a1a;font-family:inherit}
+.row-inp:focus{outline:1.5px solid #1565c0}
+.sheets-url-box{background:#f0f7ff;border:1px solid #90caf9;border-radius:6px;padding:12px;margin-top:12px}
+@page{size:A4;margin:10mm}
+@media print{
+  .np{display:none!important}
+  .pa{display:block!important}
+  body{font-size:10pt;background:#fff;font-family:'TH SarabunPSK','Sarabun',Arial}
+  table.pf{width:100%;border-collapse:collapse;font-size:9.5pt;border:1pt solid #000}
+  table.pf td,table.pf th{border:.5pt solid #000;padding:2.5pt 5pt;vertical-align:top}
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+const {useState,useMemo,useEffect,useCallback,createElement:h} = React;
+
+// ── CSV PARSER ────────────────────────────────
+function parseCSV(text){
+  const lines=text.trim().split('\n');
+  if(lines.length<2)return[];
+  const hdrs=lines[0].split(',').map(s=>s.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line=>{
+    const vals=[];let cur='';let inQ=false;
+    for(let i=0;i<line.length;i++){
+      if(line[i]==='"'){inQ=!inQ;}
+      else if(line[i]===','&&!inQ){vals.push(cur.trim());cur='';}
+      else cur+=line[i];
+    }
+    vals.push(cur.trim());
+    const obj={};
+    hdrs.forEach((h,i)=>obj[h]=(vals[i]||'').replace(/^"|"$/g,'').trim());
+    return obj;
+  }).filter(r=>r.regimen_id&&r.drug_name);
+}
+function rowsToRegs(rows){
+  const map={};
+  rows.forEach(r=>{
+    const id=r.regimen_id;
+    if(!map[id])map[id]={id,name:r.regimen_name,abbr:r.abbr,cat:r.cat,type:r.type,cycleInfo:r.cycleInfo||'',drugs:[],_fromSheets:true};
+    map[id].drugs.push({id:`${id}_${map[id].drugs.length}`,name:r.drug_name,dose:r.dose?parseFloat(r.dose):undefined,unit:r.unit||'fixed',vehicle:r.vehicle||'',route:r.route||'',instruct:r.instruct||'',days:r.days||'',maxDose:r.maxDose?parseFloat(r.maxDose):undefined,detail:r.detail||'',note:r.note||''});
+  });
+  return Object.values(map);
+}
+function mergeRegs(builtin,sheets){
+  const map={};
+  builtin.forEach(r=>map[r.id]={...r,_src:'built-in'});
+  sheets.forEach(r=>map[r.id]={...r,_src:'sheets',_override:!!map[r.id]});
+  return Object.values(map);
+}
+
+// ── BUILT-IN ──────────────────────────────────
+const BUILTIN=[
+  {id:'37',name:'3+7 (Idarubicin+Cytarabine)',abbr:'3+7',cat:'AML',type:'IPD',drugs:[
+    {id:'a1',name:'Ondansetron',unit:'fixed',instruct:'8 mg IV ก่อนให้ยา 30 นาที ซ้ำทุก 8 ชม.',days:'D1–D7'},
+    {id:'a2',name:'Idarubicin',dose:12,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'D1–D3',detail:'ระวัง extravasation',note:'Cr>2.5→ลด50%'},
+    {id:'a3',name:'Cytarabine',dose:100,unit:'mg/m2',vehicle:'NSS 500 mL',route:'IV drip in 12 hr',days:'D1–D7'},
+  ]},
+  {id:'hidac',name:'HiDAC (High-dose Ara-C)',abbr:'HiDAC',cat:'AML',type:'IPD',drugs:[
+    {id:'b1',name:'Ondansetron',unit:'fixed',instruct:'8 mg IV ก่อนให้ยา 30 นาที',days:'D1,D3,D5'},
+    {id:'b2',name:'Cytarabine (High-dose)',dose:3000,unit:'mg/m2',vehicle:'NSS 250 mL',route:'IV in 3 hr',days:'D1,D3,D5 q12h'},
+  ]},
+  {id:'all1',name:'ALL Induction Phase I (D1–14)',abbr:'ALL Ind I',cat:'ALL',type:'IPD',drugs:[
+    {id:'c1',name:'Ondansetron',unit:'fixed',instruct:'8 mg IV ก่อนให้ยา 30 นาที',days:'D1,D8'},
+    {id:'c2',name:'Dexamethasone (premedication)',unit:'fixed',instruct:'10 mg IV ก่อนให้ยา 30 นาที',days:'D1,D8'},
+    {id:'c3',name:'Vincristine',dose:1.4,unit:'mg/m2',maxDose:2,vehicle:'NSS 20 mL',route:'IV bolus',days:'D1,D8',detail:'max 2 mg; ระวัง extravasation'},
+    {id:'c4',name:'Doxorubicin',dose:25,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'D1,D8'},
+    {id:'c5',name:'Prednisolone (5mg)',dose:60,unit:'mg/m2',route:'PO pc',days:'D1–D14'},
+  ]},
+  {id:'atra_ato',name:'ATRA+ATO — APL Low/Int risk',abbr:'ATRA+ATO',cat:'APL',type:'IPD',drugs:[
+    {id:'g1',name:'ATRA (10mg)',dose:45,unit:'mg/m2/day',route:'PO เช้า-เย็น pc',days:'D1 จนกว่า CR',note:'ห้ามให้ทาง NG tube'},
+    {id:'g3',name:'Arsenic trioxide',dose:0.15,unit:'mg/kg',vehicle:'NSS 250 mL',route:'IV drip in 3 hr',days:'D1 จนกว่า CR',detail:'monitor K, Mg, QTc'},
+  ]},
+  {id:'atra_ida',name:'ATRA+IDA — APL High risk',abbr:'ATRA+IDA',cat:'APL',type:'IPD',drugs:[
+    {id:'h1',name:'ATRA (10mg)',dose:45,unit:'mg/m2/day',route:'PO เช้า-เย็น pc',days:'D1 จนกว่า CR'},
+    {id:'h3',name:'Idarubicin',dose:12,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'D2,D4,D6,D8',detail:'ระวัง extravasation'},
+  ]},
+  {id:'azac',name:'Azacytidine',abbr:'Azacytidine',cat:'MDS/AML',type:'OPD',cycleInfo:'28 วัน',drugs:[
+    {id:'i1',name:'Ondansetron (8mg)',unit:'fixed',instruct:'1 tab PO ก่อนให้ยา 30 นาที',days:'D1–D7'},
+    {id:'i2',name:'Azacytidine',dose:75,unit:'mg/m2',route:'SC',days:'D1–D7',note:'NED; ใบกำกับ'},
+  ]},
+  {id:'rchop',name:'R-CHOP',abbr:'R-CHOP',cat:'Lymphoma',type:'OPD',cycleInfo:'21 วัน',drugs:[
+    {id:'k1',name:'Paracetamol (500mg)',unit:'fixed',instruct:'2 tab PO ก่อนให้ rituximab 30 นาที',days:'Day 1'},
+    {id:'k2',name:'Benadryl (25mg)',unit:'fixed',instruct:'2 cap PO ก่อนให้ rituximab 30 นาที',days:'Day 1'},
+    {id:'k3',name:'Rituximab',dose:375,unit:'mg/m2',vehicle:'NSS 250 mL',route:'IV infusion',days:'Day 1',detail:'50→100→150 mL/hr'},
+    {id:'k4',name:'Ondansetron',unit:'fixed',instruct:'8 mg IV ก่อนให้ยา 30 นาที',days:'Day 1'},
+    {id:'k5',name:'Dexamethasone',unit:'fixed',instruct:'10 mg IV ก่อนให้ยา 30 นาที',days:'Day 1'},
+    {id:'k6',name:'Cyclophosphamide',dose:750,unit:'mg/m2',vehicle:'NSS 250 mL',route:'IV in 1 hr',days:'Day 1'},
+    {id:'k7',name:'Doxorubicin',dose:50,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'Day 1',detail:'ระวัง extravasation'},
+    {id:'k8',name:'Vincristine',dose:1.4,unit:'mg/m2',maxDose:2,vehicle:'NSS 20 mL',route:'IV push',days:'Day 1',detail:'max 2 mg'},
+    {id:'k9',name:'Prednisolone (5mg)',unit:'fixed',instruct:'5 tab PO tid pc #100',days:'Day 1–5'},
+  ]},
+  {id:'chop',name:'CHOP',abbr:'CHOP',cat:'Lymphoma',type:'OPD',cycleInfo:'21 วัน',drugs:[
+    {id:'l1',name:'Ondansetron',unit:'fixed',instruct:'8 mg IV ก่อนให้ยา 30 นาที',days:'Day 1'},
+    {id:'l2',name:'Dexamethasone',unit:'fixed',instruct:'10 mg IV ก่อนให้ยา 30 นาที',days:'Day 1'},
+    {id:'l3',name:'Cyclophosphamide',dose:750,unit:'mg/m2',vehicle:'NSS 250 mL',route:'IV in 1 hr',days:'Day 1'},
+    {id:'l4',name:'Doxorubicin',dose:50,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'Day 1',detail:'ระวัง extravasation'},
+    {id:'l5',name:'Vincristine',dose:1.4,unit:'mg/m2',maxDose:2,route:'IV push',days:'Day 1',detail:'max 2 mg'},
+    {id:'l6',name:'Prednisolone (5mg)',unit:'fixed',instruct:'5 tab PO tid pc #100',days:'Day 1–5'},
+  ]},
+  {id:'abvd',name:'ABVD',abbr:'ABVD',cat:'Lymphoma',type:'OPD',cycleInfo:'28 วัน',drugs:[
+    {id:'m1',name:'Ondansetron',unit:'fixed',instruct:'8 mg IV ก่อนให้ยา 30 นาที',days:'Day 1,15'},
+    {id:'m3',name:'Adriamycin',dose:25,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'Day 1,15'},
+    {id:'m4',name:'Bleomycin',dose:10,unit:'mg/m2',vehicle:'NSS 50 mL',route:'IV in 10 min',days:'Day 1,15'},
+    {id:'m5',name:'Vinblastine',dose:6,unit:'mg/m2',maxDose:10,route:'IV push',days:'Day 1,15',detail:'max 10 mg'},
+    {id:'m6',name:'Dacarbazine',dose:375,unit:'mg/m2',vehicle:'NSS 500 mL',route:'IV in 3 hr',days:'Day 1,15'},
+  ]},
+  {id:'ice',name:'ICE',abbr:'ICE',cat:'Lymphoma',type:'OPD',cycleInfo:'21 วัน',drugs:[
+    {id:'n2',name:'Ifosfamide',dose:1670,unit:'mg/m2',vehicle:'NSS 250 mL',route:'IV in 2 hr',days:'Day 1–3'},
+    {id:'n3',name:'Mesna',dose:1670,unit:'mg/m2',route:'IV ผสมใน bag เดียวกับ Ifosfamide',days:'Day 1–3'},
+    {id:'n4',name:'Carboplatin',unit:'AUC5',vehicle:'D5W 250 mL',route:'IV in 1 hr',days:'Day 2',note:'max 800 mg'},
+    {id:'n5',name:'Etoposide',dose:100,unit:'mg/m2',vehicle:'NSS 500 mL',route:'IV in 2 hr',days:'Day 1–3'},
+  ]},
+  {id:'br',name:'BR (Bendamustine+Rituximab)',abbr:'BR',cat:'Lymphoma',type:'OPD',cycleInfo:'28 วัน',drugs:[
+    {id:'p2',name:'Rituximab',dose:375,unit:'mg/m2',vehicle:'NSS 250 mL',route:'IV infusion',days:'Day 1',detail:'50→100→150 mL/hr'},
+    {id:'p3',name:'Bendamustine',dose:90,unit:'mg/m2',vehicle:'NSS 500 mL',route:'IV in 2 hr',days:'Day 1–2',note:'NED'},
+  ]},
+  {id:'vrd',name:'VRd (Bortezomib+Lenalidomide+Dex)',abbr:'VRd',cat:'Myeloma',type:'OPD',cycleInfo:'21 วัน',drugs:[
+    {id:'t1',name:'Bortezomib',dose:1.3,unit:'mg/m2',route:'SC',days:'Day 1,8,15'},
+    {id:'t2',name:'Lenalidomide',unit:'fixed',instruct:'cap PO OD pc',days:'Day 1–14',note:'ใบกำกับ'},
+    {id:'t3',name:'Dexamethasone (4mg)',unit:'fixed',instruct:'5 tab PO OD เย็น',days:'Day 1,8,15'},
+  ]},
+  {id:'vd',name:'Vd (Bortezomib+Dexamethasone)',abbr:'Vd',cat:'Myeloma',type:'OPD',cycleInfo:'21 วัน',drugs:[
+    {id:'u1',name:'Bortezomib',dose:1.3,unit:'mg/m2',route:'SC',days:'Day 1,8,15,22'},
+    {id:'u2',name:'Dexamethasone (4mg)',unit:'fixed',instruct:'5 tab PO OD เย็น',days:'Day 1,8,15,22'},
+  ]},
+  {id:'rd',name:'Rd (Lenalidomide+Dexamethasone)',abbr:'Rd',cat:'Myeloma',type:'OPD',cycleInfo:'28 วัน',drugs:[
+    {id:'v1',name:'Lenalidomide',unit:'fixed',instruct:'cap PO OD pc',days:'Day 1–21',note:'ใบกำกับ'},
+    {id:'v2',name:'Dexamethasone (4mg)',unit:'fixed',instruct:'5 tab PO OD เย็น',days:'Day 1,8,15,22'},
+  ]},
+  {id:'clb',name:'Chlorambucil',abbr:'Chlorambucil',cat:'CLL',type:'OPD',drugs:[
+    {id:'x1',name:'Chlorambucil (2mg)',dose:0.5,unit:'mg/kg',route:'PO',days:'Day 1,15'},
+  ]},
+];
+
+// ── DOSE CALC ─────────────────────────────────
+function bsaFn(w,h){return(w&&h)?+(Math.sqrt(parseFloat(w)*parseFloat(h)/3600)).toFixed(3):0}
+function calcDose(drug,BSA,wt,ccr){
+  if(!drug.dose||drug.unit==='fixed')return null;
+  const b=parseFloat(BSA)||0,w=parseFloat(wt)||0;
+  if(['mg/m2','IU/m2','mg/m2/day'].includes(drug.unit)){let d=drug.dose*b;if(drug.maxDose)d=Math.min(d,drug.maxDose);return Math.round(d*10)/10;}
+  if(drug.unit==='mg/kg')return Math.round(drug.dose*w*10)/10;
+  if(drug.unit==='AUC5')return ccr?Math.min(5*(parseFloat(ccr)+25),800):null;
+  return null;
+}
+function mkRow(drug,BSA,wt,ccr,i){
+  const dv=calcDose(drug,BSA,wt,ccr);
+  const isFixed=drug.unit==='fixed';
+  const doseLabel=!isFixed&&drug.dose?`${drug.dose} ${drug.unit}${drug.maxDose?', max '+drug.maxDose+'mg':''}`:drug.unit==='AUC5'?'AUC5×(CCr+25)':'';
+  return{key:`${drug.id}_${i}`,checked:true,name:drug.name,doseLabel,dose:dv!=null?String(dv):'',vehicle:drug.vehicle||'',rate:isFixed?'':drug.route||'',instruct:isFixed?drug.instruct||'':'',detail:drug.detail||'',days:drug.days||'',note:drug.note||'',isFixed};
+}
+function fmtLine(row){
+  if(row.isFixed)return row.instruct||'';
+  let s='';if(row.dose)s+=row.dose+' mg';if(row.vehicle)s+=(s?' ผสมใน ':'')+row.vehicle;if(row.rate)s+=(s?' ':'')+row.rate;return s;
+}
+function buildCopyText(reg,pt,ord,BSA,rows){
+  const ln='─'.repeat(40);
+  const today=new Date().toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric'});
+  let t=`📋 ใบสั่งยาสาขาโลหิตวิทยา\n${ln}\nRegimen : ${reg.name}\nCycle   : ${ord.cycle||'—'}   Day 1 = ${ord.day1||'—'}\n${ln}\n`;
+  t+=`ผู้ป่วย : ${pt.name||'—'}\nHN : ${pt.hn||'—'}   AN : ${pt.an||'—'}\nBW : ${pt.wt||'—'} kg   Ht : ${pt.ht||'—'} cm   BSA : ${BSA||'—'} m²\n`;
+  if(pt.cr||pt.tb)t+=`Labs : Cr ${pt.cr||'—'} TB ${pt.tb||'—'} AST ${pt.ast||'—'} ALT ${pt.alt||'—'}\n`;
+  t+=`${ln}\nรายการยา\n${ln}\n`;
+  rows.forEach((row,i)=>{
+    t+=`${i+1}. ${row.name}${row.dose?' '+row.dose+' mg':''}\n`;
+    if(fmtLine(row))t+=`   ${fmtLine(row)}\n`;
+    if(row.detail)t+=`   ⚠ ${row.detail}\n`;
+    if(row.days)t+=`   วัน: ${row.days}\n`;
+    if(row.note)t+=`   หมายเหตุ: ${row.note}\n`;
+    t+='\n';
+  });
+  t+=`${ln}\nแพทย์ : ${ord.drName||'—'}${ord.drCode?' ('+ord.drCode+')':''}\nวันที่พิมพ์ : ${today}\n`;
+  return t;
+}
+
+// ── FETCH ─────────────────────────────────────
+async function fetchSheets(url){
+  const res=await fetch(url);
+  if(!res.ok)throw new Error('fail');
+  return rowsToRegs(parseCSV(await res.text()));
+}
+
+// ── APP ───────────────────────────────────────
+function App(){
+  const[sett,setSett]=useState(()=>{try{return JSON.parse(localStorage.getItem('chemo_sett')||'{}')}catch{return{}}});
+  const hosp=sett.hosp||'โรงพยาบาลสงฆ์';
+  const dept=sett.dept||'สาขาโลหิตวิทยา ภาควิชาอายุรศาสตร์';
+
+  const[sheetsRegs,setSheetsRegs]=useState([]);
+  const[shStatus,setShStatus]=useState('idle');
+  const[view,setView]=useState('search');
+  const[selReg,setSelReg]=useState(null);
+  const[search,setSearch]=useState('');
+  const[catF,setCatF]=useState('ทั้งหมด');
+  const[srcF,setSrcF]=useState('ทั้งหมด');
+  const[pt,setPt]=useState({name:'',hn:'',an:'',ward:'',right:'',wt:'',ht:'',cr:'',tb:'',ast:'',alt:'',ccr:''});
+  const[ord,setOrd]=useState({cycle:'1',day1:'',drName:'',drCode:''});
+  const[rows,setRows]=useState([]);
+  const[showSett,setShowSett]=useState(false);
+  const[toast,setToast]=useState(null);
+
+  const BSA=useMemo(()=>bsaFn(pt.wt,pt.ht),[pt.wt,pt.ht]);
+  const allRegs=useMemo(()=>mergeRegs(BUILTIN,sheetsRegs),[sheetsRegs]);
+  const cats=useMemo(()=>['ทั้งหมด',...new Set(allRegs.map(r=>r.cat))]  ,[allRegs]);
+  const filtered=useMemo(()=>{
+    let r=allRegs;
+    if(catF!=='ทั้งหมด')r=r.filter(x=>x.cat===catF);
+    if(srcF!=='ทั้งหมด')r=r.filter(x=>x._src===srcF);
+    if(search.trim())r=r.filter(x=>(x.name+x.abbr).toLowerCase().includes(search.toLowerCase()));
+    return r;
+  },[allRegs,catF,srcF,search]);
+
+  const showToast=(msg,bg='#333')=>{setToast({msg,bg});setTimeout(()=>setToast(null),3000)};
+  const doFetch=useCallback(async(url)=>{
+    if(!url)return;
+    setShStatus('loading');
+    try{const r=await fetchSheets(url);setSheetsRegs(r);setShStatus('ok');showToast(`✅ โหลด Sheets แล้ว ${r.length} สูตร`,'#2e7d32');}
+    catch{setShStatus('error');showToast('❌ โหลด Sheets ไม่ได้ — ตรวจสอบ URL','#c62828');}
+  },[]);
+  useEffect(()=>{
+    const url=(sett.sheetsUrl&&String(sett.sheetsUrl).trim())||'/api/sheets';
+    doFetch(url);
+  },[]);
+
+  const selR=reg=>{setSelReg(reg);setRows(reg.drugs.map((d,i)=>mkRow(d,BSA,pt.wt,pt.ccr,i)));setView('order')};
+  const recalc=()=>{if(selReg)setRows(selReg.drugs.map((d,i)=>mkRow(d,BSA,pt.wt,pt.ccr,i)))};
+  const upd=(key,f,v)=>setRows(rs=>rs.map(r=>r.key===key?{...r,[f]:v}:r));
+  const del=key=>setRows(rs=>rs.filter(r=>r.key!==key));
+  const add=()=>setRows(rs=>[...rs,{key:`c${Date.now()}`,checked:true,name:'',doseLabel:'',dose:'',vehicle:'',rate:'',instruct:'',detail:'',days:'',note:'',isFixed:false}]);
+  const pc=(k,v)=>setPt(p=>({...p,[k]:v}));
+  const oc=(k,v)=>setOrd(o=>({...o,[k]:v}));
+  const saveSett=s=>{
+    setSett(s);localStorage.setItem('chemo_sett',JSON.stringify(s));setShowSett(false);
+    if(s.sheetsUrl!==sett.sheetsUrl)doFetch(s.sheetsUrl);
+    else showToast('✅ บันทึกแล้ว','#2e7d32');
+  };
+  const doCopy=()=>{
+    const txt=buildCopyText(selReg,pt,ord,BSA,rows.filter(r=>r.checked));
+    navigator.clipboard.writeText(txt).then(()=>showToast('✅ คัดลอกแล้ว!','#2e7d32')).catch(()=>showToast('❌ copy ไม่ได้','#c62828'));
+  };
+
+  const stDot={idle:'#aaa',loading:'#e65100',ok:'#2e7d32',error:'#c62828'}[shStatus];
+  const stLbl={idle:'ยังไม่ได้ตั้งค่า Sheets',loading:'กำลังโหลด Sheets...',ok:`Sheets OK (${sheetsRegs.length} สูตร)`,error:'Sheets โหลดไม่ได้'}[shStatus];
+
+  return h('div',{style:{background:'#f0f4f8',minHeight:'100vh',fontFamily:'Sarabun,Arial,sans-serif',fontSize:13}},
+    toast&&h('div',{className:'toast',style:{background:toast.bg}},toast.msg),
+
+    // HEADER
+    h('div',{className:'hdr np'},
+      h('span',{style:{fontSize:18}},'💊'),
+      h('div',{style:{flex:1}},
+        h('div',{style:{fontWeight:600,fontSize:14}},'Hematology Chemo Order'),
+        h('div',{style:{fontSize:11,opacity:.8}},hosp)
+      ),
+      h('div',{style:{display:'flex',alignItems:'center',gap:5,background:'rgba(255,255,255,.15)',padding:'4px 10px',borderRadius:20,fontSize:11}},
+        h('span',{className:'status-dot',style:{background:stDot}}),
+        stLbl,
+        shStatus==='ok'&&h('button',{onClick:()=>doFetch(sett.sheetsUrl),title:'refresh',style:{background:'rgba(255,255,255,.2)',color:'#fff',border:'none',borderRadius:4,padding:'1px 6px',cursor:'pointer',marginLeft:4,fontSize:11}},'↺')
+      ),
+      view==='order'&&h('button',{onClick:()=>setView('search'),style:{background:'rgba(255,255,255,.15)',color:'#fff',border:'none',borderRadius:6,padding:'5px 12px',cursor:'pointer',marginLeft:4}},'← กลับ'),
+      h('button',{onClick:()=>setShowSett(true),style:{background:'rgba(255,255,255,.15)',color:'#fff',border:'none',borderRadius:6,padding:'5px 12px',cursor:'pointer',marginLeft:4}},'⚙ ตั้งค่า')
+    ),
+
+    // SETTINGS MODAL
+    showSett&&h(SettModal,{sett,onSave:saveSett,onClose:()=>setShowSett(false)}),
+
+    // CONTENT
+    h('div',{className:'np',style:{padding:12}},
+      view==='search'&&h(SearchV,{regs:filtered,search,setSearch,cats,catF,setCatF,srcF,setSrcF,sheetsRegs,onSel:selR}),
+      view==='order'&&selReg&&h(OrderV,{reg:selReg,pt,pc,BSA,ord,oc,rows,upd,del,add,recalc,sett:{hosp,dept,unit:sett.unit||''},onPrint:()=>window.print(),onCopy:doCopy})
+    ),
+    selReg&&h(PrintArea,{reg:selReg,pt,ord,BSA,rows:rows.filter(r=>r.checked),sett:{hosp,dept,unit:sett.unit||''}})
+  );
+}
+
+// ── SETTINGS MODAL ────────────────────────────
+function SettModal({sett,onSave,onClose}){
+  const[v,setV]=useState({hosp:sett.hosp||'โรงพยาบาลสงฆ์',dept:sett.dept||'สาขาโลหิตวิทยา ภาควิชาอายุรศาสตร์',unit:sett.unit||'',sheetsUrl:sett.sheetsUrl||'/api/sheets'});
+  return h('div',{className:'overlay'},
+    h('div',{className:'modal'},
+      h('div',{style:{fontWeight:600,fontSize:15,marginBottom:16,color:'#1565c0'}},'⚙ ตั้งค่า'),
+      [['hosp','ชื่อโรงพยาบาล'],['dept','สาขา / ภาควิชา'],['unit','หอผู้ป่วย (default)']].map(([k,lb])=>
+        h('div',{key:k,style:{marginBottom:12}},
+          h('label',{style:{fontSize:11,color:'#666',display:'block',marginBottom:3}},lb),
+          h('input',{value:v[k],onChange:e=>setV(x=>({...x,[k]:e.target.value})),style:{width:'100%'}})
+        )
+      ),
+      h('div',{className:'sheets-url-box'},
+        h('div',{style:{fontSize:12,fontWeight:500,color:'#1565c0',marginBottom:8}},'🔗 Google Sheets Regimen Database'),
+        h('label',{style:{fontSize:11,color:'#555',display:'block',marginBottom:3}},'CSV URL (File → Share → Publish to web → CSV)'),
+        h('input',{value:v.sheetsUrl,onChange:e=>setV(x=>({...x,sheetsUrl:e.target.value})),placeholder:'/api/sheets (แนะนำ) หรือใส่ https://docs.google.com/.../pub?output=csv',style:{width:'100%',fontFamily:'monospace',fontSize:11}}),
+        h('div',{style:{fontSize:11,color:'#1976d2',marginTop:6}},'💡 ถ้า regimen_id ซ้ำกับ built-in → Sheets จะ override อัตโนมัติ')
+      ),
+      h('div',{style:{display:'flex',gap:8,justifyContent:'flex-end',marginTop:18}},
+        h('button',{onClick:onClose,style:{padding:'7px 16px'}},'ยกเลิก'),
+        h('button',{className:'bp',onClick:()=>onSave(v),style:{padding:'7px 16px'}},'💾 บันทึก + โหลด')
+      )
+    )
+  );
+}
+
+// ── SEARCH VIEW ───────────────────────────────
+function SearchV({regs,search,setSearch,cats,catF,setCatF,srcF,setSrcF,sheetsRegs,onSel}){
+  const shCount=regs.filter(r=>r._src==='sheets').length;
+  const ovCount=regs.filter(r=>r._override).length;
+  return h('div',null,
+    h('input',{value:search,onChange:e=>setSearch(e.target.value),placeholder:'ค้นหาสูตรยา เช่น CHOP, Venetoclax, Polatuzumab...',style:{fontSize:13,padding:'8px 12px',marginBottom:10,borderRadius:6}}),
+    h('div',{style:{display:'flex',flexWrap:'wrap',gap:6,marginBottom:8}},
+      cats.map(c=>h('button',{key:c,className:'pill'+(catF===c?' active':''),onClick:()=>setCatF(c)},c))
+    ),
+    h('div',{style:{display:'flex',gap:6,marginBottom:12,alignItems:'center',flexWrap:'wrap'}},
+      [['ทั้งหมด',`ทั้งหมด (${regs.length})`],['built-in','Built-in'],['sheets',`Sheets (${shCount})`]].map(([s,lb])=>
+        h('button',{key:s,className:'pill sm'+(srcF===s?' active':''),onClick:()=>setSrcF(s)},lb)
+      ),
+      ovCount>0&&h('span',{style:{fontSize:11,color:'#e65100',marginLeft:4}},`⚡ override ${ovCount} สูตร`)
+    ),
+    h('div',{className:'reg-grid'},
+      regs.map(reg=>h('div',{key:reg.id,className:'reg-card',onClick:()=>onSel(reg)},
+        h('div',{style:{display:'flex',alignItems:'center',gap:6,marginBottom:5}},
+          h('span',{style:{fontWeight:500,fontSize:14,flex:1,color:'#1a1a1a'}},reg.abbr),
+          reg._override&&h('span',{className:'tag tag-ov'},'override'),
+          reg._src==='sheets'&&!reg._override&&h('span',{className:'tag tag-sh'},'Sheets'),
+          h('span',{className:'tag '+(reg.type==='IPD'?'tag-ipd':'tag-opd')},reg.type),
+          h('span',{className:'tag tag-cat'},reg.cat)
+        ),
+        h('div',{style:{fontSize:11,color:'#666'}},reg.name),
+        h('div',{style:{fontSize:10,color:'#aaa',marginTop:3}},`${reg.drugs.length} รายการ${reg.cycleInfo?' · '+reg.cycleInfo:''}`)
+      ))
+    )
+  );
+}
+
+// ── ORDER VIEW ────────────────────────────────
+function OrderV({reg,pt,pc,BSA,ord,oc,rows,upd,del,add,recalc,sett,onPrint,onCopy}){
+  const lb=t=>h('label',{className:'lb'},t);
+  const inp=(val,fn,type='text',ph='')=>h('input',{value:val,onChange:e=>fn(e.target.value),type,placeholder:ph||''});
+  return h('div',null,
+    h('div',{style:{fontWeight:500,fontSize:15,color:'#1565c0',marginBottom:12,display:'flex',alignItems:'center',gap:8}},
+      '📋 '+reg.name,
+      reg._src==='sheets'&&h('span',{className:'tag tag-sh'},'Sheets'),
+      reg._override&&h('span',{className:'tag tag-ov'},'override')
+    ),
+    h('div',{className:'grid2'},
+      h('div',{className:'card'},
+        h('div',{className:'sec-lbl'},'ข้อมูลผู้ป่วย'),
+        lb('ชื่อ-นามสกุล'),inp(pt.name,v=>pc('name',v)),
+        h('div',{className:'grid2',style:{marginTop:2}},
+          h('div',null,lb('HN'),inp(pt.hn,v=>pc('hn',v))),
+          h('div',null,lb('AN'),inp(pt.an,v=>pc('an',v))),
+          h('div',null,lb('หอผู้ป่วย'),inp(pt.ward||sett.unit,v=>pc('ward',v))),
+          h('div',null,lb('สิทธิ'),inp(pt.right,v=>pc('right',v)))
+        )
+      ),
+      h('div',{className:'card'},
+        h('div',{className:'sec-lbl'},'BW / Labs'),
+        h('div',{className:'grid2'},
+          h('div',null,lb('BW (kg)'),inp(pt.wt,v=>pc('wt',v),'number')),
+          h('div',null,lb('Ht (cm)'),inp(pt.ht,v=>pc('ht',v),'number'))
+        ),
+        h('div',{className:'bsa-box'},
+          h('span',{style:{color:'#1565c0',fontSize:11}},'BSA = '),
+          h('span',{style:{color:'#1565c0',fontSize:20,fontWeight:600}},BSA?`${BSA} m²`:'—')
+        ),
+        h('div',{className:'grid4'},
+          h('div',null,lb('Cr'),inp(pt.cr,v=>pc('cr',v),'number')),
+          h('div',null,lb('TB'),inp(pt.tb,v=>pc('tb',v),'number')),
+          h('div',null,lb('AST'),inp(pt.ast,v=>pc('ast',v),'number')),
+          h('div',null,lb('ALT'),inp(pt.alt,v=>pc('alt',v),'number'))
+        ),
+        h('div',{style:{marginTop:4}},lb('CCr (mL/min) สำหรับ carboplatin'),inp(pt.ccr,v=>pc('ccr',v),'number'))
+      )
+    ),
+    h('div',{className:'card'},
+      h('div',{className:'grid4'},
+        h('div',null,lb('Cycle ที่'),inp(ord.cycle,v=>oc('cycle',v))),
+        h('div',null,lb('Day 1'),inp(ord.day1,v=>oc('day1',v),'text','วว/ดด/ปปปป')),
+        h('div',null,lb('แพทย์ผู้สั่งยา'),inp(ord.drName,v=>oc('drName',v))),
+        h('div',null,lb('รหัสแพทย์'),inp(ord.drCode,v=>oc('drCode',v)))
+      )
+    ),
+    h('div',{className:'card'},
+      h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:10}},
+        h('span',{style:{fontWeight:500,flex:1}},'รายการยา'),
+        h('button',{onClick:recalc},'🔄 คำนวณใหม่'),
+        h('button',{onClick:add},'➕ เพิ่มยา')
+      ),
+      h('div',{style:{overflowX:'auto'}},
+        h('table',{className:'tbl'},
+          h('thead',null,h('tr',null,
+            ['✓','ชื่อยา','mg','ส่วนผสม','วิธีให้/Route','Rate/รายละเอียด','วัน','หมายเหตุ',''].map((c,i)=>
+              h('th',{key:i,style:{minWidth:i===1?130:i===4||i===5?120:i===6||i===7?80:i===2||i===3?75:i===0?28:24}},c)
+            )
+          )),
+          h('tbody',null,rows.map((row,i)=>h(DRow,{key:row.key,row,upd,del,i})))
+        )
+      )
+    ),
+    h('div',{style:{display:'flex',justifyContent:'flex-end',gap:10,marginTop:4}},
+      h('button',{className:'copy-btn',onClick:onCopy},
+        h('div',null,
+          h('div',null,'📋 Copy เป็น Text'),
+          h('div',{style:{fontSize:10,fontWeight:400,opacity:.85}},'วางใน LINE / HIS ได้เลย')
+        )
+      ),
+      h('button',{className:'print-btn',onClick:onPrint},'🖨️ พิมพ์ใบสั่งยา')
+    )
+  );
+}
+
+// ── DRUG ROW ──────────────────────────────────
+function DRow({row,upd,del,i}){
+  const ii=(f,ph)=>h('input',{className:'row-inp',value:row[f],onChange:e=>upd(row.key,f,e.target.value),placeholder:ph||''});
+  return h('tr',{style:{opacity:row.checked?1:.4}},
+    h('td',{style:{textAlign:'center'}},h('input',{type:'checkbox',checked:row.checked,onChange:e=>upd(row.key,'checked',e.target.checked),style:{width:14,height:14}})),
+    h('td',null,ii('name','ชื่อยา'),row.doseLabel&&h('div',{style:{fontSize:10,color:'#1565c0',marginTop:2}},row.doseLabel)),
+    h('td',null,ii('dose','mg')),
+    h('td',null,ii('vehicle','NSS 250 mL')),
+    h('td',null,row.isFixed?ii('instruct','วิธีใช้'):ii('rate','IV in 1 hr')),
+    h('td',null,ii('detail','rate, คำเตือน')),
+    h('td',null,ii('days','Day 1')),
+    h('td',null,ii('note','NED...')),
+    h('td',{style:{textAlign:'center'}},h('button',{onClick:()=>del(row.key),style:{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:16,padding:'0 2px'}},'×'))
+  );
+}
+
+// ── PRINT AREA ────────────────────────────────
+function PrintArea({reg,pt,ord,BSA,rows,sett}){
+  const today=new Date().toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric'});
+  return h('div',{className:'pa',style:{display:'none'}},
+    h('table',{className:'pf'},
+      h('tbody',null,
+        h('tr',null,h('td',{colSpan:3,style:{textAlign:'center',fontSize:'13pt',fontWeight:700,padding:'4pt 6pt'}},`ใบสั่งยาผู้ป่วย${reg.type==='OPD'?'นอก':'ใน'}สาขาโลหิตวิทยา`)),
+        h('tr',null,h('td',{colSpan:3,style:{textAlign:'center',fontSize:'9.5pt',padding:'2pt 6pt'}},`${sett.dept} | ${sett.hosp}`)),
+        h('tr',null,
+          h('td',{colSpan:2,style:{padding:'4pt 6pt',fontSize:'9pt',borderRight:'.5pt solid #000'}},
+            h('b',null,`Regimen: ${reg.name}`),`  Cycle: ${ord.cycle||'…'}  Day 1 = ${ord.day1||'…………'}`,h('br'),
+            `BW ${pt.wt||'…'} kg  Ht ${pt.ht||'…'} cm  BSA ${BSA||'…'} m²  Cr ${pt.cr||'…'}  TB ${pt.tb||'…'}  AST ${pt.ast||'…'}  ALT ${pt.alt||'…'}`
+          ),
+          h('td',{style:{padding:'4pt 6pt',fontSize:'9pt',width:'40%'}},
+            h('b',null,pt.name||'…………………………………'),h('br'),
+            `HN: ${pt.hn||'…………'}  AN: ${pt.an||'…………'}`,h('br'),
+            `Ward: ${pt.ward||sett.unit||'…………'}  สิทธิ: ${pt.right||'…………'}`
+          )
+        ),
+        h('tr',{style:{background:'#f0f0f0'}},
+          h('th',{style:{width:'14pt',textAlign:'center',fontSize:'8.5pt',fontWeight:500,padding:'2.5pt 4pt'}},'☑'),
+          h('th',{style:{padding:'2.5pt 5pt',textAlign:'left',fontSize:'8.5pt',fontWeight:500}},'ชื่อยา – ขนาด – วิธีใช้'),
+          h('th',{style:{width:'56pt',fontSize:'8.5pt',fontWeight:500,padding:'2.5pt 4pt'}},'วัน')
+        ),
+        ...rows.map(row=>h('tr',{key:row.key,style:{borderBottom:'.3pt solid #ccc'}},
+          h('td',{style:{textAlign:'center',padding:'2.5pt 4pt'}},'☑'),
+          h('td',{style:{padding:'2.5pt 5pt',fontSize:'9pt',lineHeight:1.5}},
+            h('b',null,row.name),
+            row.doseLabel&&h('span',{style:{fontSize:'8pt',color:'#555'}},` (${row.doseLabel})`),
+            '  ',fmtLine(row),
+            row.detail&&h('div',{style:{fontSize:'8.5pt',color:'#444',marginLeft:12}},row.detail)
+          ),
+          h('td',{style:{padding:'2.5pt 4pt',fontSize:'9pt'}},row.days,
+            row.note?.includes('NED')&&h('span',{style:{border:'.3pt solid #000',padding:'0 3pt',fontSize:'7.5pt',marginLeft:4}},'NED')
+          )
+        )),
+        h('tr',null,h('td',{colSpan:3,style:{padding:'3pt 6pt',fontSize:'8.5pt'}},
+          h('b',null,'Supportive: '),'□ Domperidone 1 tab tid ac  □ Omeprazole 1 cap OD ac  □ Senokot 2 tab hs prn'
+        )),
+        h('tr',null,h('td',{colSpan:3,style:{padding:'5pt 7pt',fontSize:'8.5pt'}},
+          `แพทย์: ${ord.drName||'……………………………'}  รหัส: ${ord.drCode||'………'}`,
+          h('div',{style:{display:'flex',gap:'16pt',marginTop:'10pt'}},
+            h('div',{style:{borderTop:'.3pt solid #888',paddingTop:'2pt',fontSize:'8pt'}},'กรรมการแพทย์ ……………………'),
+            h('div',{style:{borderTop:'.3pt solid #888',paddingTop:'2pt',fontSize:'8pt'}},'เภสัชกร ……………………'),
+            h('div',{style:{borderTop:'.3pt solid #888',paddingTop:'2pt',fontSize:'8pt'}},'ผู้จัดยา ……………………')
+          )
+        ))
+      )
+    ),
+    h('div',{style:{fontSize:'7pt',color:'#aaa',textAlign:'center',marginTop:'3pt'}},`พิมพ์: ${today} | Ref: คู่มือยาเคมีบำบัดโลหิตวิทยา 2020 Siriraj`)
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(h(App));
+</script>
